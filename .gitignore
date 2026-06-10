@@ -1,0 +1,17 @@
+# 의존성
+files/news-matcher-final/news-matcher/node_modules/
+
+# 환경변수 / API 키
+files/news-matcher-final/news-matcher/.env
+
+# 사용자 데이터 (보안)
+files/news-matcher-final/news-matcher/users.json
+files/news-matcher-final/news-matcher/logs.json
+
+# 압축 파일
+files.zip
+
+# 메모리 / 에디터
+memory/
+.claude/
+*.meta.json

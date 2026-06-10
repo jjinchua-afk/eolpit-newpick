@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>로그인 — 얼핏뉴픽 · 세계일보</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d0e11; --surf:#14161b; --surf2:#1a1d24; --border:#252830; --border2:#333744;
+  --text:#e2e4ed; --muted:#6b7080; --acc:#4f8ef7; --green:#3ecf8e; --red:#e05252;
+  --font:'Noto Sans KR',sans-serif; --mono:'IBM Plex Mono',monospace; --r:8px; --rl:12px;
+}
+* { box-sizing:border-box; margin:0; padding:0; }
+body {
+  background:var(--bg); color:var(--text); font-family:var(--font); font-size:14px;
+  min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
+}
+.login-card {
+  width:100%; max-width:380px;
+  background:var(--surf); border:1px solid var(--border); border-radius:var(--rl);
+  padding:34px 30px; animation:fadeIn .3s ease;
+}
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.brand { display:flex; align-items:center; gap:10px; font-size:30px; font-weight:700; margin-bottom:6px; }
+.brand-pip { width:12px; height:12px; border-radius:50%; background:var(--acc); }
+.tagline { font-size:12px; color:var(--muted); margin-bottom:4px; letter-spacing:.01em; }
+.sub { font-size:11px; color:var(--muted); opacity:.6; margin-bottom:26px; }
+
+label { display:block; font-size:11px; color:var(--muted); margin-bottom:6px; letter-spacing:.03em; }
+.field { margin-bottom:16px; }
+input {
+  width:100%; padding:11px 13px;
+  background:var(--bg); border:1px solid var(--border2); border-radius:var(--r);
+  color:var(--text); font-family:var(--font); font-size:13.5px;
+}
+input:focus { outline:none; border-color:var(--acc); }
+input::placeholder { color:var(--muted); }
+
+.btn-login {
+  width:100%; margin-top:6px; padding:12px;
+  border:1px solid var(--acc); border-radius:var(--r);
+  background:var(--acc); color:#fff; font-family:var(--font); font-size:13.5px; font-weight:500;
+  cursor:pointer; transition:background .15s;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.btn-login:hover { background:#3a7de8; }
+.btn-login:disabled { opacity:.5; cursor:not-allowed; }
+
+.err {
+  display:none; margin-top:14px; padding:10px 12px;
+  background:#2d1515; border:1px solid #5c2a2a; border-radius:var(--r);
+  font-size:12px; color:#f4a4a4;
+}
+.err.show { display:block; }
+
+.hint {
+  margin-top:22px; padding-top:18px; border-top:1px solid var(--border);
+  font-size:11px; color:var(--muted); line-height:1.8;
+}
+.hint code {
+  font-family:var(--mono); color:var(--acc);
+  background:var(--surf2); padding:1px 6px; border-radius:4px; font-size:11px;
+}
+.spinner {
+  width:14px; height:14px; border:2px solid rgba(255,255,255,.35);
+  border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite;
+}
+@keyframes spin { to{transform:rotate(360deg)} }
+</style>
+</head>
+<body>
+<form class="login-card" id="loginForm" onsubmit="return doLogin(event)">
+  <div class="brand"><span class="brand-pip"></span>얼핏뉴픽</div>
+  <div class="tagline">얼핏보고 뉴스사진을 픽하다</div>
+  <div class="sub">뉴스 인물 이미지 자동매칭 시스템 · 세계일보 편집부</div>
+
+  <div class="field">
+    <label for="email">사내 이메일</label>
+    <input type="email" id="email" placeholder="name@segye.com" autocomplete="username" required autofocus>
+  </div>
+  <div class="field">
+    <label for="password">비밀번호</label>
+    <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required>
+  </div>
+
+  <button type="submit" class="btn-login" id="loginBtn">로그인</button>
+  <div class="err" id="errBox"></div>
+
+  <div class="hint">
+    💡 테스트 계정 (비밀번호 <code>1234</code>)<br>
+    <code>hjseo@segye.com</code> · <code>test@segye.com</code> · <code>admin@segye.com</code>
+  </div>
+</form>
+
+<script>
+const TOKEN_KEY = 'nm_token';
+const NAME_KEY  = 'nm_name';
+
+// 이미 로그인돼 있으면 바로 앱으로
+(async () => {
+  const t = localStorage.getItem(TOKEN_KEY);
+  if (!t) return;
+  try {
+    const r = await fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + t } });
+    if (r.ok) location.replace('/');
+  } catch {}
+})();
+
+async function doLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const btn = document.getElementById('loginBtn');
+  const errBox = document.getElementById('errBox');
+  errBox.classList.remove('show');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> 로그인 중...';
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.error || '로그인에 실패했습니다');
+    localStorage.setItem(TOKEN_KEY, data.token);
+    localStorage.setItem(NAME_KEY, data.name);
+    location.replace('/');
+  } catch (err) {
+    errBox.textContent = '⚠ ' + err.message;
+    errBox.classList.add('show');
+    btn.disabled = false;
+    btn.innerHTML = '로그인';
+  }
+  return false;
+}
+</script>
+</body>
+</html>
